@@ -1,0 +1,14 @@
+{
+  "name": "silent-corrosion",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test example/*.test.ts"
+  },
+  "dependencies": {
+    "typescript": "6.0.3"
+  }
+}

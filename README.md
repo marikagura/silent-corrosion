@@ -73,9 +73,13 @@ Gray failure 的论文描述过类似的时间过程：先是被系统自行掩�
 - **让检查保持简单。** 能用脚本的不用模型，避免监控变成另一套没有人读的系统。
 - **补上发现和修复之间的两步。** 容易空着的是送到人面前、由人决定。一次只问一件事，并记下决定。
 
-## 示例：一轮巡检
+## 示例
 
-[`example/round.ts`](./example/round.ts) 是第四、六节的最小实现，不到一百行，没有依赖。它只演示三条规则：
+[`example/`](./example/) 里有两段最小实现，各对应正文的一处。需要 Node 22.18 或更新版本，`npm install && npm test` 跑全部测试。测试主要针对这类检查会误报正常的情况。
+
+### 一轮巡检
+
+[`example/round.ts`](./example/round.ts) 对应第四、六节，不到一百行，没有依赖。它演示三条规则：
 
 1. 没有测到是单独的一种结果，不并入正常。
 2. 重跑没有报错不算修好，再测一遍并且正常才算。
@@ -89,11 +93,27 @@ const round = await runRound([
 summary(round); // "all nominal" 或 "1 late: backup · 1 unchecked: mail"
 ```
 
-测试写的是这类检查会误报正常的几种情况，例如数据库连不上、重跑之后没有测到。需要 Node 22.18 或更新版本：
+### 清点定时任务
+
+[`example/census.ts`](./example/census.ts) 对应第三节的「不一致」。它解析源代码，找出每一处 `setInterval` 和 node-cron 的 `schedule`，再与一份手写的登记表对账。代码里有而表里没有的、表里有而代码里已经没有的、时间改过的，都会报出来。
+
+时间算不出来的会报出来，不会跳过。没有读到任何文件，或者有文件读不了，结果是「没有查成」，与「没有问题」分开。
 
 ```bash
-node --test example/round.test.ts
+node example/census.ts <src-dir> <registry.json>   # 0 一致，1 不一致，2 没有查成
 ```
+
+```json
+{
+  "jobs": [
+    { "key": "backup", "file": "ops/backup.ts", "cron": "0 3 * * *" },
+    { "key": "mail", "file": "mail.ts", "everyMs": 300000 }
+  ],
+  "ignore": [{ "file": "mail.ts", "everyMs": 1000, "why": "progress dots" }]
+}
+```
+
+它只认上面两种写法，看不到 crontab、systemd timer 和其他调度库；只比对时间，不比对任务的内容。唯一的依赖是 `typescript`，固定在 6.0.3，因为 7 的主入口不再提供这里用到的解析接口。
 
 ## 参考资料
 

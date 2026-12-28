@@ -73,9 +73,13 @@ Most silent corrosion is not urgent. Pushing each item separately invites alert 
 - **Keep checks simple.** Where a script will do, do not use a model, so that monitoring does not become another system nobody reads.
 - **Fill in the two steps between detection and repair.** The steps most often left empty are bringing an item to a person and having that person decide. Ask one thing at a time and record the decision.
 
-## Example: one inspection round
+## Examples
 
-[`example/round.ts`](./example/round.ts) is a minimal implementation of sections 4 and 6, under a hundred lines with no dependencies. It demonstrates three rules:
+[`example/`](./example/) holds two minimal implementations, each tied to one part of the text. They require Node 22.18 or later; `npm install && npm test` runs all the tests. Most of the tests cover ways this kind of check can wrongly report that all is well.
+
+### One inspection round
+
+[`example/round.ts`](./example/round.ts) goes with sections 4 and 6. It is under a hundred lines with no dependencies, and demonstrates three rules:
 
 1. "Not measured" is its own result and is never folded into normal.
 2. A rerun that did not throw is not a repair. A second measurement that comes back normal is.
@@ -89,11 +93,27 @@ const round = await runRound([
 summary(round); // "all nominal" or "1 late: backup · 1 unchecked: mail"
 ```
 
-The tests cover ways this kind of check can wrongly report that all is well, such as an unreachable database or a rerun whose result could not be measured. Requires Node 22.18 or later:
+### A census of scheduled jobs
+
+[`example/census.ts`](./example/census.ts) goes with "Divergence" in section 3. It parses the source code, finds every `setInterval` and every node-cron `schedule`, and reconciles them with a hand-kept registry. It reports jobs that are in the code but not in the registry, jobs that are in the registry but no longer in the code, and jobs whose clock has changed.
+
+A clock that cannot be evaluated is reported, never skipped. If no file was read, or some file could not be, the result is "could not check", which is kept apart from "nothing wrong".
 
 ```bash
-node --test example/round.test.ts
+node example/census.ts <src-dir> <registry.json>   # 0 match, 1 mismatch, 2 could not check
 ```
+
+```json
+{
+  "jobs": [
+    { "key": "backup", "file": "ops/backup.ts", "cron": "0 3 * * *" },
+    { "key": "mail", "file": "mail.ts", "everyMs": 300000 }
+  ],
+  "ignore": [{ "file": "mail.ts", "everyMs": 1000, "why": "progress dots" }]
+}
+```
+
+It recognises only those two forms and cannot see crontab, systemd timers or other scheduling libraries. It compares clocks, not what the jobs do. Its only dependency is `typescript`, pinned to 6.0.3 because the main entry point of version 7 no longer provides the parser API used here.
 
 ## References
 
