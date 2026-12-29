@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 // Census: every scheduled job written in the source, reconciled with a hand-kept registry.
 // "Could not check" is never "ok", what cannot be read is reported, and identical clocks are counted.
 //

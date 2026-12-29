@@ -8,11 +8,14 @@
     "url": "https://github.com/marikagura/silent-corrosion.git"
   },
   "type": "module",
+  "bin": {
+    "silent-corrosion-census": "./example/census.ts"
+  },
   "engines": {
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --test example/round.test.ts example/census.test.ts"
+    "test": "node --test example/round.test.ts example/census.test.ts example/sabotage.test.ts example/hang.test.ts example/slope.test.ts"
   },
   "dependencies": {
     "typescript": "6.0.3"
